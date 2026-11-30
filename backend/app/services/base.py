@@ -15,6 +15,10 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
+    # 显式声明仍待处理 / 属于异常的状态；为 None 时沿用历史推导规则，
+    # 保证未声明的模块行为不变。
+    PENDING_STATUSES: frozenset[str] | None = None
+    ABNORMAL_STATUSES: frozenset[str] | None = None
 
     def list_entries(
         self,
@@ -84,8 +88,14 @@ class BaseModuleService:
                    for row in store.rows(hold['source'])):
                 return None, hold['message']
         entry["status"] = target
-        entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
-        entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        if self.PENDING_STATUSES is not None:
+            entry["pending"] = target in self.PENDING_STATUSES
+        else:
+            entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
+        if self.ABNORMAL_STATUSES is not None:
+            entry["abnormal"] = target in self.ABNORMAL_STATUSES
+        else:
+            entry["abnormal"] = action in self.NEGATIVE_ACTIONS
         return entry, f"{self.ENTITY}已{action}"
 
     def domain_snapshot(self) -> dict[str, Any]:

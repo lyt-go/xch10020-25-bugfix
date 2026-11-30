@@ -41,6 +41,18 @@ def list_entries(
     return PageResult(items=items, total=total, page=page, size=size)
 
 
+@router.get("/survey_report/rectifications")
+def report_rectifications(
+    report_no: str | None = Query(default=None),
+    project: str | None = Query(default=None),
+    chapter: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """报告校核接续：返回与章稿精确关联、实际仍待处理的整改审查记录。"""
+    service = require_service("survey_report")
+    items = service.rectification_queue(report_no, project=project, chapter=chapter)
+    return {"items": items, "total": len(items)}
+
+
 @router.get("/{module}/export")
 def export_entries(
     module: str,

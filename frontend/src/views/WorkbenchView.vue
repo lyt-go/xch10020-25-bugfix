@@ -120,7 +120,11 @@ const stats = computed(() => [
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
   {
     label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
+    // 质量审查的「需整改项目」以真实异常标记为准，不借状态名称推断；
+    // 其余模块保持原有的终结状态口径不变。
+    value: meta.key === 'quality_check'
+      ? rows.value.filter((row) => row.abnormal === true).length
+      : rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
   },
 ])
 const statusSummary = computed(() =>
